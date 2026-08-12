@@ -1,10 +1,22 @@
 class SongsController < ApplicationController
   def index
-    @songs = Song.all
+    @songs = if params[:artist_id]
+      return redirect_to_artists unless artist_id_exists?
+      Artist.find(params[:artist_id]).songs
+    else
+      Song.all
+    end
   end
 
   def show
-    @song = Song.find(params[:id])
+    if params[:artist_id]
+      return redirect_to_artists unless artist_id_exists?
+      @artist = Artist.find(params[:artist_id])
+      @song = @artist.songs.find_by(id: params[:id])
+      return redirect_to_song if @song.nil?
+    else
+      @song = Song.find(params[:id])
+    end
   end
 
   def new
@@ -48,6 +60,20 @@ class SongsController < ApplicationController
 
   def song_params
     params.require(:song).permit(:title, :artist_name)
+  end
+
+  def redirect_to_artists
+    flash[:alert] = "Artist not found."
+    redirect_to artists_path
+  end
+
+  def redirect_to_song
+    flash[:alert] = "Song not found."
+    redirect_to artist_songs_path(params[:artist_id])
+  end
+
+  def artist_id_exists?
+    params[:artist_id] && Artist.find_by(id: params[:artist_id])
   end
 end
 
